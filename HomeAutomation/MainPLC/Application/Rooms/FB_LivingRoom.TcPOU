@@ -3,13 +3,6 @@
   <POU Name="FB_LivingRoom" Id="{D4E8A210-3B71-4C96-8F25-7A1B2C3D4001}">
     <Declaration><![CDATA[FUNCTION_BLOCK FB_LivingRoom
 VAR
-    // Logical input placeholders. Map these to physical terminals later.
-    bCeilingSwitchInput : BOOL;
-    bWallSwitchInput    : BOOL;
-    bAmbientSwitchInput : BOOL;
-    bR3OpenSwitchInput  : BOOL;
-    bR3CloseSwitchInput : BOOL;
-
     stCeilingSwitchId : ST_DeviceId := (sId := 101, sName := 'Ceiling Switch', sRoom := 'Living Room');
     stWallSwitchId    : ST_DeviceId := (sId := 102, sName := 'Wall Switch', sRoom := 'Living Room');
     stAmbientSwitchId : ST_DeviceId := (sId := 103, sName := 'Ambient Switch', sRoom := 'Living Room');
@@ -37,11 +30,11 @@ END_VAR
 ]]></Declaration>
     <Implementation>
       <ST><![CDATA[// Update input devices and their event controllers first.
-fbCeilingSwitch(stDeviceId := stCeilingSwitchId, bInput := bCeilingSwitchInput);
-fbWallSwitch(stDeviceId := stWallSwitchId, bInput := bWallSwitchInput);
-fbAmbientSwitch(stDeviceId := stAmbientSwitchId, bInput := bAmbientSwitchInput);
-fbR3OpenSwitch(stDeviceId := stR3OpenSwitchId, bInput := bR3OpenSwitchInput);
-fbR3CloseSwitch(stDeviceId := stR3CloseSwitchId, bInput := bR3CloseSwitchInput);
+fbCeilingSwitch(stDeviceId := stCeilingSwitchId, bInput := GVL_Hardware.bCeilingSwitchInput);
+fbWallSwitch(stDeviceId := stWallSwitchId, bInput := GVL_Hardware.bWallSwitchInput);
+fbAmbientSwitch(stDeviceId := stAmbientSwitchId, bInput := GVL_Hardware.bAmbientSwitchInput);
+fbR3OpenSwitch(stDeviceId := stR3OpenSwitchId, bInput := GVL_Hardware.bR3OpenSwitchInput);
+fbR3CloseSwitch(stDeviceId := stR3CloseSwitchId, bInput := GVL_Hardware.bR3CloseSwitchInput);
 
 fbCeilingSwitchCtrl(iSwitch := fbCeilingSwitch);
 fbWallSwitchCtrl(iSwitch := fbWallSwitch);
