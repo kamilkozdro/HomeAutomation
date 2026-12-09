@@ -12,6 +12,7 @@ VAR_INPUT
 END_VAR
 VAR
     eState                 : E_BlindState := E_BlindState.Idle;
+    eStateBeforeCommand    : E_BlindState := E_BlindState.Idle;
     eLastDirection         : E_BlindDirection := E_BlindDirection.None;
     ePendingDirection      : E_BlindDirection := E_BlindDirection.None;
     nTargetPosition        : USINT;
@@ -89,6 +90,7 @@ END_IF
 // Process the most recent method call. Multiple calls in one scan use last-call-wins.
 IF bCommandPending THEN
     bCommandPending := FALSE;
+    eStateBeforeCommand := eState;
 
     CASE eRequestedAction OF
         E_BlindAction.Stop:
@@ -128,7 +130,10 @@ IF bCommandPending THEN
             END_IF
 
             IF ePendingDirection <> E_BlindDirection.None THEN
-                IF (eLastDirection <> E_BlindDirection.None)
+                // Once a reversal dead time has started, a new command cannot bypass it.
+                IF eStateBeforeCommand = E_BlindState.DirectionChangeDelay THEN
+                    eState := E_BlindState.DirectionChangeDelay;
+                ELSIF (eLastDirection <> E_BlindDirection.None)
                     AND (ePendingDirection <> eLastDirection) THEN
                     eState := E_BlindState.DirectionChangeDelay;
                 ELSE
@@ -137,13 +142,15 @@ IF bCommandPending THEN
                     ELSE
                         eState := E_BlindState.Closing;
                     END_IF
-                    eLastDirection := ePendingDirection;
-                    ePendingDirection := E_BlindDirection.None;
-                    // Preserve the TON baseline when changing only the target in the same direction.
-                    IF NOT (((eState = E_BlindState.Opening) AND (eLastDirection = E_BlindDirection.Open))
-                        OR ((eState = E_BlindState.Closing) AND (eLastDirection = E_BlindDirection.Close))) THEN
+
+                    // Preserve the elapsed-time baseline only when continuing in the same direction.
+                    IF NOT (((eStateBeforeCommand = E_BlindState.Opening) AND (ePendingDirection = E_BlindDirection.Open))
+                        OR ((eStateBeforeCommand = E_BlindState.Closing) AND (ePendingDirection = E_BlindDirection.Close))) THEN
                         tLastMovementElapsed := T#0MS;
                     END_IF
+
+                    eLastDirection := ePendingDirection;
+                    ePendingDirection := E_BlindDirection.None;
                 END_IF
             END_IF
         END_IF
