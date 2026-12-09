@@ -7,11 +7,13 @@ VAR
     fbLivingRoomCeilingCtrl : FB_LightCtrl;
     fbLivingRoomWallCtrl    : FB_LightCtrl;
     fbLivingRoomAmbientCtrl : FB_LightCtrl;
+    fbLivingRoomR3Ctrl      : FB_BlindCtrl;
 END_VAR
 ]]></Declaration>
     <Implementation>
-      <ST><![CDATA[// Clear all light command inputs before room logic generates commands for this scan.
+      <ST><![CDATA[// Clear pulse commands before room logic generates commands for this scan.
 ClearLightCommands();
+ClearBlindCommands();
 
 // Rooms generate commands for shared devices.
 fbLivingRoom();
@@ -23,11 +25,35 @@ ExecuteBlinds();
 ExecuteLights();
 ]]></ST>
     </Implementation>
+    <Method Name="ClearBlindCommands" Id="{A8100001-3B71-4C96-8F25-7A1B2C3D4020}">
+      <Declaration><![CDATA[METHOD PRIVATE ClearBlindCommands
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[GVL_BlindCmds.stLivingRoomR3Cmd.eAction := E_BlindAction.None;
+GVL_BlindCmds.stLivingRoomR3Cmd.nPosition := 0;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="ClearBlindCommands" Id="{A8100001-3B71-4C96-8F25-7A1B2C3D4020}">
+      <Declaration><![CDATA[METHOD PRIVATE ClearBlindCommands
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[GVL_BlindCmds.stLivingRoomR3Cmd.eAction := E_BlindAction.None;
+GVL_BlindCmds.stLivingRoomR3Cmd.nPosition := 0;
+]]></ST>
+      </Implementation>
+    </Method>
     <Method Name="ExecuteBlinds" Id="{A8100001-3B71-4C96-8F25-7A1B2C3D4010}">
       <Declaration><![CDATA[METHOD PRIVATE ExecuteBlinds
 ]]></Declaration>
       <Implementation>
-        <ST><![CDATA[// Connect and execute the global blind once per PLC scan.
+        <ST><![CDATA[// Translate the room command into one operation on the blind.
+fbLivingRoomR3Ctrl(
+    stBlindCmd := GVL_BlindCmds.stLivingRoomR3Cmd,
+    iBlind := GVL_Blinds.fbLivingRoomR3
+);
+
+// Execute the blind once per PLC scan after its command has been submitted.
 GVL_Blinds.fbLivingRoomR3(
     stDeviceId := GVL_Blinds.stLivingRoomR3Id,
     iOpenRelay := GVL_Relays.fbLivingRoomR3OpenRelay,
