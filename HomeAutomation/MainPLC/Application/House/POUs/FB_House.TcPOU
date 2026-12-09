@@ -53,9 +53,12 @@ GVL_Blinds.fbLivingRoomR3(
     tCloseTime := GVL_Blinds.tLivingRoomR3CloseTime
 );
 
-// Apply relay requests after the blind has updated them.
+// Execute relay instances, then copy their logical outputs to physical I/O.
 GVL_Relays.fbLivingRoomR3OpenRelay(stDeviceId := GVL_Relays.stLivingRoomR3OpenRelayId);
 GVL_Relays.fbLivingRoomR3CloseRelay(stDeviceId := GVL_Relays.stLivingRoomR3CloseRelayId);
+
+GVL_Hardware.bR3OpenRelayOutput := GVL_Relays.fbLivingRoomR3OpenRelay.bOutput;
+GVL_Hardware.bR3CloseRelayOutput := GVL_Relays.fbLivingRoomR3CloseRelay.bOutput;
 ]]></ST>
       </Implementation>
     </Method>
@@ -82,10 +85,14 @@ fbLivingRoomCeilingCtrl(stLightCmd := GVL_LightCmds.stLivingRoomCeilingCmd, iLig
 fbLivingRoomWallCtrl(stLightCmd := GVL_LightCmds.stLivingRoomWallCmd, iLight := GVL_Lights.fbLivingRoomWall);
 fbLivingRoomAmbientCtrl(stLightCmd := GVL_LightCmds.stLivingRoomAmbientCmd, iLight := GVL_Lights.fbLivingRoomAmbient);
 
-// Update relay outputs after command execution in this scan.
+// Execute relay instances, then copy their logical outputs to physical I/O.
 GVL_Relays.fbLivingRoomCeilingRelay(stDeviceId := GVL_Relays.stLivingRoomCeilingRelayId);
 GVL_Relays.fbLivingRoomWallRelay(stDeviceId := GVL_Relays.stLivingRoomWallRelayId);
 GVL_Relays.fbLivingRoomAmbientRelay(stDeviceId := GVL_Relays.stLivingRoomAmbientRelayId);
+
+GVL_Hardware.bLivingRoomCeilingRelayOutput := GVL_Relays.fbLivingRoomCeilingRelay.bOutput;
+GVL_Hardware.bLivingRoomWallRelayOutput := GVL_Relays.fbLivingRoomWallRelay.bOutput;
+GVL_Hardware.bLivingRoomAmbientRelayOutput := GVL_Relays.fbLivingRoomAmbientRelay.bOutput;
 ]]></ST>
       </Implementation>
     </Method>
