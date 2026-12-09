@@ -27,15 +27,15 @@ ExecuteLights();
         <ST><![CDATA[// Connect each global light to its relay.
 GVL_Lights.fbLivingRoomCeiling(
     stDeviceId := GVL_Lights.stLivingRoomCeilingId,
-    iRelay := GVL_Lights.fbLivingRoomCeilingRelay
+    iRelay := GVL_Relays.fbLivingRoomCeilingRelay
 );
 GVL_Lights.fbLivingRoomWall(
     stDeviceId := GVL_Lights.stLivingRoomWallId,
-    iRelay := GVL_Lights.fbLivingRoomWallRelay
+    iRelay := GVL_Relays.fbLivingRoomWallRelay
 );
 GVL_Lights.fbLivingRoomAmbient(
     stDeviceId := GVL_Lights.stLivingRoomAmbientId,
-    iRelay := GVL_Lights.fbLivingRoomAmbientRelay
+    iRelay := GVL_Relays.fbLivingRoomAmbientRelay
 );
 
 // Execute one controller per light.
@@ -44,9 +44,9 @@ fbLivingRoomWallCtrl(stLightCmd := GVL_LightCmds.stLivingRoomWallCmd, iLight := 
 fbLivingRoomAmbientCtrl(stLightCmd := GVL_LightCmds.stLivingRoomAmbientCmd, iLight := GVL_Lights.fbLivingRoomAmbient);
 
 // Update relay outputs after command execution in this scan.
-GVL_Lights.fbLivingRoomCeilingRelay(stDeviceId := GVL_Lights.stLivingRoomCeilingRelayId);
-GVL_Lights.fbLivingRoomWallRelay(stDeviceId := GVL_Lights.stLivingRoomWallRelayId);
-GVL_Lights.fbLivingRoomAmbientRelay(stDeviceId := GVL_Lights.stLivingRoomAmbientRelayId);
+GVL_Relays.fbLivingRoomCeilingRelay(stDeviceId := GVL_Relays.stLivingRoomCeilingRelayId);
+GVL_Relays.fbLivingRoomWallRelay(stDeviceId := GVL_Relays.stLivingRoomWallRelayId);
+GVL_Relays.fbLivingRoomAmbientRelay(stDeviceId := GVL_Relays.stLivingRoomAmbientRelayId);
 ]]></ST>
       </Implementation>
     </Method>
