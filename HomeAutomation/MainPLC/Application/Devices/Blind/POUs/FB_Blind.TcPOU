@@ -56,15 +56,15 @@ IF (eState = E_BlindState.Opening) OR (eState = E_BlindState.Closing) THEN
 
     IF (eState = E_BlindState.Opening) AND (tOpenTime > T#0MS) THEN
         lrPositionDelta := TIME_TO_LREAL(tMovementDelta) * 100.0 / TIME_TO_LREAL(tOpenTime);
-        lrPosition := MIN(100.0, lrPosition + lrPositionDelta);
+        lrPosition := MIN(LREAL#100.0, lrPosition + lrPositionDelta);
     ELSIF (eState = E_BlindState.Closing) AND (tCloseTime > T#0MS) THEN
         lrPositionDelta := TIME_TO_LREAL(tMovementDelta) * 100.0 / TIME_TO_LREAL(tCloseTime);
-        lrPosition := MAX(0.0, lrPosition - lrPositionDelta);
+        lrPosition := MAX(LREAL#0.0, lrPosition - lrPositionDelta);
     END_IF
 
-    IF ((eState = E_BlindState.Opening) AND (lrPosition >= LREAL(nTargetPosition)))
-        OR ((eState = E_BlindState.Closing) AND (lrPosition <= LREAL(nTargetPosition))) THEN
-        lrPosition := LREAL(nTargetPosition);
+    IF ((eState = E_BlindState.Opening) AND (lrPosition >= USINT_TO_LREAL(nTargetPosition)))
+        OR ((eState = E_BlindState.Closing) AND (lrPosition <= USINT_TO_LREAL(nTargetPosition))) THEN
+        lrPosition := USINT_TO_LREAL(nTargetPosition);
         eState := E_BlindState.Idle;
         ePendingDirection := E_BlindDirection.None;
     END_IF
@@ -102,7 +102,7 @@ IF bCommandPending THEN
             nTargetPosition := 0;
 
         E_BlindAction.SetPosition:
-            nTargetPosition := MIN(nRequestedPosition, 100);
+            nTargetPosition := MIN(nRequestedPosition, USINT#100);
 
         ELSE
             // No operation.
@@ -116,7 +116,7 @@ IF bCommandPending THEN
             OR (eRequestedAction = E_BlindAction.Close)
             OR (eRequestedAction = E_BlindAction.SetPosition) THEN
 
-            lrTargetPosition := LREAL(nTargetPosition);
+            lrTargetPosition := USINT_TO_LREAL(nTargetPosition);
 
             IF lrTargetPosition > lrPosition THEN
                 ePendingDirection := E_BlindDirection.Open;
@@ -188,7 +188,7 @@ ELSE
 END_IF
 
 // Clamp retained estimate defensively.
-lrPosition := LIMIT(0.0, lrPosition, 100.0);
+lrPosition := LIMIT(LREAL#0.0, lrPosition, LREAL#100.0);
 ]]></ST>
     </Implementation>
     <Property Name="DeviceId" Id="{7B1A0006-4D21-4A10-9C01-000000000016}">
@@ -203,7 +203,7 @@ lrPosition := LIMIT(0.0, lrPosition, 100.0);
       <Declaration><![CDATA[PROPERTY Position : USINT]]></Declaration>
       <Get Name="Get" Id="{7B1A0006-4D21-4A10-9C01-000000000046}">
         <Declaration><![CDATA[]]></Declaration>
-        <Implementation><ST><![CDATA[Position := LREAL_TO_USINT(LIMIT(0.0, lrPosition, 100.0) + 0.5);
+        <Implementation><ST><![CDATA[Position := LREAL_TO_USINT(LIMIT(LREAL#0.0, lrPosition, LREAL#100.0) + LREAL#0.5);
 ]]></ST></Implementation>
       </Get>
     </Property>
@@ -246,7 +246,7 @@ bCommandPending := TRUE;
 VAR_INPUT
     nPosition : USINT;
 END_VAR]]></Declaration>
-      <Implementation><ST><![CDATA[nRequestedPosition := MIN(nPosition, 100);
+      <Implementation><ST><![CDATA[nRequestedPosition := MIN(nPosition, USINT#100);
 eRequestedAction := E_BlindAction.SetPosition;
 bCommandPending := TRUE;
 ]]></ST></Implementation>
@@ -265,7 +265,7 @@ IF (eState = E_BlindState.Idle)
     AND __ISVALIDREF(iCloseRelay)
     AND NOT iOpenRelay.IsOn
     AND NOT iCloseRelay.IsOn THEN
-    lrPosition := LREAL(MIN(nPosition, 100));
+    lrPosition := USINT_TO_LREAL(MIN(nPosition, USINT#100));
     bPositionInitialized := TRUE;
     eLastDirection := E_BlindDirection.None;
     bSuccess := TRUE;
