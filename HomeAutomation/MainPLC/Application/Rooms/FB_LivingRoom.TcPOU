@@ -8,9 +8,9 @@ VAR
     bWallSwitchInput    : BOOL;
     bAmbientSwitchInput : BOOL;
 
-    stCeilingSwitchId : ST_DeviceId;
-    stWallSwitchId    : ST_DeviceId;
-    stAmbientSwitchId : ST_DeviceId;
+    stCeilingSwitchId : ST_DeviceId := (sId := 101, sName := 'Ceiling Switch', sRoom := 'Living Room');
+    stWallSwitchId    : ST_DeviceId := (sId := 102, sName := 'Wall Switch', sRoom := 'Living Room');
+    stAmbientSwitchId : ST_DeviceId := (sId := 103, sName := 'Ambient Switch', sRoom := 'Living Room');
 
     fbCeilingSwitch : FB_SwitchMonostable;
     fbWallSwitch    : FB_SwitchMonostable;
@@ -22,19 +22,7 @@ VAR
 END_VAR
 ]]></Declaration>
     <Implementation>
-      <ST><![CDATA[stCeilingSwitchId.sId := 101;
-stCeilingSwitchId.sName := 'Ceiling Switch';
-stCeilingSwitchId.sRoom := 'Living Room';
-
-stWallSwitchId.sId := 102;
-stWallSwitchId.sName := 'Wall Switch';
-stWallSwitchId.sRoom := 'Living Room';
-
-stAmbientSwitchId.sId := 103;
-stAmbientSwitchId.sName := 'Ambient Switch';
-stAmbientSwitchId.sRoom := 'Living Room';
-
-fbCeilingSwitch(stDeviceId := stCeilingSwitchId, bInput := bCeilingSwitchInput);
+      <ST><![CDATA[fbCeilingSwitch(stDeviceId := stCeilingSwitchId, bInput := bCeilingSwitchInput);
 fbWallSwitch(stDeviceId := stWallSwitchId, bInput := bWallSwitchInput);
 fbAmbientSwitch(stDeviceId := stAmbientSwitchId, bInput := bAmbientSwitchInput);
 
