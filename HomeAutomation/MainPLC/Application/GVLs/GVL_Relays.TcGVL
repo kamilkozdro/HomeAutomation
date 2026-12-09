@@ -6,10 +6,14 @@ VAR_GLOBAL
     stLivingRoomCeilingRelayId : ST_DeviceId := (sId := 201, sName := 'Ceiling Relay', sRoom := 'Living Room');
     stLivingRoomWallRelayId    : ST_DeviceId := (sId := 202, sName := 'Wall Relay', sRoom := 'Living Room');
     stLivingRoomAmbientRelayId : ST_DeviceId := (sId := 203, sName := 'Ambient Relay', sRoom := 'Living Room');
+    stLivingRoomR3OpenRelayId  : ST_DeviceId := (sId := 204, sName := 'R3 Open Relay', sRoom := 'Living Room');
+    stLivingRoomR3CloseRelayId : ST_DeviceId := (sId := 205, sName := 'R3 Close Relay', sRoom := 'Living Room');
 
     fbLivingRoomCeilingRelay : FB_RelayMonostable;
     fbLivingRoomWallRelay    : FB_RelayMonostable;
     fbLivingRoomAmbientRelay : FB_RelayMonostable;
+    fbLivingRoomR3OpenRelay  : FB_RelayMonostable;
+    fbLivingRoomR3CloseRelay : FB_RelayMonostable;
 END_VAR
 ]]></Declaration>
   </GVL>
