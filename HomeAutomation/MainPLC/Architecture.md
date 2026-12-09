@@ -88,7 +88,7 @@ Room logic does not directly execute the relay outputs. This keeps room behavior
 | `sRoom` | Room associated with the device. |
 | `bEnabled` | Indicates whether the device is enabled; defaults to `TRUE`. |
 
-The identifier is kept close to the device instance it describes. Consequently, identifiers for globally shared lights and relays are declared in `GVL_Lights`, while switch identifiers are local to the room that owns those switches.
+The identifier is kept close to the device instance it describes. Consequently, identifiers for globally shared lights are declared in `GVL_Lights`, relay identifiers are declared in `GVL_Relays`, while switch identifiers are local to the room that owns those switches.
 
 ### 4.2 Interfaces
 
@@ -182,12 +182,15 @@ The room writes to `GVL_LightCmds`; it does not call `FB_LightCtrl` or the relay
 
 `GVL_Lights` contains the globally shared living-room actuator objects currently used by the application:
 
-- Relay device identifiers and relay function-block instances.
 - Light device identifiers and light function-block instances.
 
 These are actuator-side objects. Input devices such as room switches remain local to their room function block.
 
-### 6.2 GVL_LightCmds
+### 6.2 GVL_Relays
+
+`GVL_Relays` contains the globally shared relay identifiers and relay function-block instances currently used by the living-room lights. Relays are kept in their own category-specific GVL because each relay is an independent actuator and may be reused by devices other than lights.
+
+### 6.3 GVL_LightCmds
 
 `GVL_LightCmds` contains one `ST_LightCmd` structure for each currently configured living-room light:
 
@@ -197,7 +200,7 @@ These are actuator-side objects. Input devices such as room switches remain loca
 
 The GVL is the communication point between room decision logic and house-level actuator execution. It stores command data, not device instances.
 
-Both GVLs use the `qualified_only` attribute, so their variables are accessed with the GVL name as a qualifier.
+All three GVLs use the `qualified_only` attribute, so their variables are accessed with the GVL name as a qualifier.
 
 ## 7. PLC scan and call order
 
@@ -212,9 +215,9 @@ MAIN
      │   ├─ FB_SwitchCtrl instances
      │   └─ Write GVL_LightCmds
      └─ ExecuteLights
-         ├─ Initialize/call FB_Light instances with relay references
+         ├─ Initialize/call FB_Light instances with `GVL_Relays` relay references
          ├─ Call FB_LightCtrl instances
-         └─ Call relay instances
+         └─ Call relay instances from `GVL_Relays`
 ```
 
 The house-level function block is the single orchestration point for these calls. Device and controller instances that depend on scan-to-scan state should be called once per PLC scan, in a consistent order.
