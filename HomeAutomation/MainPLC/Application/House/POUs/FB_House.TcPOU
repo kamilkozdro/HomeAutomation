@@ -34,15 +34,6 @@ GVL_BlindCmds.stLivingRoomR3Cmd.nPosition := 0;
 ]]></ST>
       </Implementation>
     </Method>
-    <Method Name="ClearBlindCommands" Id="{A8100001-3B71-4C96-8F25-7A1B2C3D4020}">
-      <Declaration><![CDATA[METHOD PRIVATE ClearBlindCommands
-]]></Declaration>
-      <Implementation>
-        <ST><![CDATA[GVL_BlindCmds.stLivingRoomR3Cmd.eAction := E_BlindAction.None;
-GVL_BlindCmds.stLivingRoomR3Cmd.nPosition := 0;
-]]></ST>
-      </Implementation>
-    </Method>
     <Method Name="ExecuteBlinds" Id="{A8100001-3B71-4C96-8F25-7A1B2C3D4010}">
       <Declaration><![CDATA[METHOD PRIVATE ExecuteBlinds
 ]]></Declaration>
