@@ -94,8 +94,10 @@ IF bCommandPending THEN
 
     CASE eRequestedAction OF
         E_BlindAction.Stop:
-            eState := E_BlindState.Idle;
             ePendingDirection := E_BlindDirection.None;
+            IF eStateBeforeCommand <> E_BlindState.DirectionChangeDelay THEN
+                eState := E_BlindState.Idle;
+            END_IF
 
         E_BlindAction.Open:
             nTargetPosition := 100;
@@ -126,7 +128,9 @@ IF bCommandPending THEN
                 ePendingDirection := E_BlindDirection.Close;
             ELSE
                 ePendingDirection := E_BlindDirection.None;
-                eState := E_BlindState.Idle;
+                IF eStateBeforeCommand <> E_BlindState.DirectionChangeDelay THEN
+                    eState := E_BlindState.Idle;
+                END_IF
             END_IF
 
             IF ePendingDirection <> E_BlindDirection.None THEN
