@@ -36,7 +36,7 @@ The main application folders are:
 | `Application/POUs` | Application entry point (`MAIN`). |
 | `PlcTask.TcTTO` | PLC task configuration. |
 
-Device categories currently represented in the source tree include Light, Relay and Switch. Blind and Gate folders exist as structural placeholders; they do not represent completed device implementations.
+Device categories currently represented in the source tree include Light, Relay, Switch and the initial Blind device implementation. Gate remains a structural placeholder.
 
 ## 3. Application execution and responsibilities
 
@@ -137,6 +137,23 @@ The relay function blocks represent different output behaviors:
 - `FB_RelayBistableToggle`
 
 The relay state exposed by the current abstraction is logical/requested state. There is no output feedback in the current relay design, so this state must not be interpreted as confirmation that the physical load has switched successfully.
+
+### 4.5 Blind
+
+`I_Blind` and `FB_Blind` provide the initial implementation of a single blind driven by two monostable relays:
+
+- `iOpenRelay` drives the opening direction.
+- `iCloseRelay` drives the closing direction.
+- The two relay commands are mutually exclusive; both are switched off while idle and during a direction-change delay.
+- `Open`, `Close`, `Stop` and `SetPosition` are exposed through `I_Blind`.
+- The estimated position is retained as an `LREAL` and exposed as a rounded `USINT` percentage from 0 (closed) to 100 (open).
+- Opening and closing travel times are configured independently. A zero travel time prevents motion in that direction.
+- Direction reversal uses a configurable dead time, defaulting to 500 ms.
+- The position is an estimate based on elapsed PLC timer time, not measured physical feedback. Manual movement, a power interruption while the blind is moving, or mechanical slip can make it inaccurate.
+
+The retained position is not assumed to be valid on a fresh installation. Motion is inhibited until `InitializePosition(nPosition)` succeeds while the blind is idle and both relays report off. The installer/operator must first place the blind at a known physical position and initialize the estimate to that value. After a restart, the retained estimate is reused and motion is not resumed automatically.
+
+The low-level `FB_Blind` is now present, but the command controller, global blind instances/command GVLs and house-level scan integration are not yet implemented.
 
 ## 5. Light command flow
 
@@ -256,7 +273,7 @@ The following items are possible extensions. They are **not claims about functio
 
 ### 10.2 Additional devices
 
-- Implement blind control, including position estimation based on movement time where position feedback is unavailable.
+- Add `FB_BlindCtrl`, global blind instances and command GVLs, and integrate blind execution into `FB_House`.
 - Implement gate control with sensor-based confirmation of open and closed states.
 - Add further input devices, such as motion sensors and a weather station, using the existing device/interface separation.
 - Add hardware-specific implementations while keeping room logic independent of the underlying I/O details.
