@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.20">
+  <DUT Name="E_BlindAction" Id="{7B1A0003-4D21-4A10-9C01-000000000003}">
+    <Declaration><![CDATA[{attribute 'qualified_only'}
+{attribute 'strict'}
+TYPE E_BlindAction :
+(
+    None        := 0,
+    Open        := 1,
+    Close       := 2,
+    Stop        := 3,
+    SetPosition := 4
+);
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>
