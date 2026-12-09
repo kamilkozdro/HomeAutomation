@@ -1,0 +1,255 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.20">
+  <POU Name="FB_Blind" Id="{7B1A0006-4D21-4A10-9C01-000000000006}">
+    <Declaration><![CDATA[FUNCTION_BLOCK FB_Blind IMPLEMENTS I_Blind
+VAR_INPUT
+    stDeviceId            : ST_DeviceId;
+    iOpenRelay            : I_Relay;
+    iCloseRelay           : I_Relay;
+    tOpenTime             : TIME;
+    tCloseTime            : TIME;
+    tDirectionChangeDelay : TIME := T#500MS;
+END_VAR
+VAR
+    eState                 : E_BlindState := E_BlindState.Idle;
+    eLastDirection         : E_BlindDirection := E_BlindDirection.None;
+    ePendingDirection      : E_BlindDirection := E_BlindDirection.None;
+    nTargetPosition        : USINT;
+    eRequestedAction       : E_BlindAction := E_BlindAction.None;
+    nRequestedPosition     : USINT;
+    bCommandPending        : BOOL;
+    bRelaysValid           : BOOL;
+    tLastMovementElapsed   : TIME;
+    tMovementDelta         : TIME;
+    lrPositionDelta        : LREAL;
+    lrTargetPosition       : LREAL;
+    fbMovementTimer        : TON;
+    fbDirectionDelayTimer  : TON;
+END_VAR
+VAR RETAIN
+    lrPosition             : LREAL;
+    bPositionInitialized   : BOOL;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[// The TON elapsed time is used as a monotonic runtime counter.
+// Its ET value is sampled once per scan; no wall-clock timestamp is used.
+fbMovementTimer(
+    IN := (eState = E_BlindState.Opening) OR (eState = E_BlindState.Closing),
+    PT := T#24D
+);
+fbDirectionDelayTimer(
+    IN := (eState = E_BlindState.DirectionChangeDelay),
+    PT := tDirectionChangeDelay
+);
+
+bRelaysValid := __ISVALIDREF(iOpenRelay) AND __ISVALIDREF(iCloseRelay);
+
+// Integrate the elapsed movement time before handling a new command.
+IF (eState = E_BlindState.Opening) OR (eState = E_BlindState.Closing) THEN
+    IF fbMovementTimer.ET >= tLastMovementElapsed THEN
+        tMovementDelta := fbMovementTimer.ET - tLastMovementElapsed;
+    ELSE
+        tMovementDelta := T#0MS;
+    END_IF
+    tLastMovementElapsed := fbMovementTimer.ET;
+
+    IF (eState = E_BlindState.Opening) AND (tOpenTime > T#0MS) THEN
+        lrPositionDelta := TIME_TO_LREAL(tMovementDelta) * 100.0 / TIME_TO_LREAL(tOpenTime);
+        lrPosition := MIN(100.0, lrPosition + lrPositionDelta);
+    ELSIF (eState = E_BlindState.Closing) AND (tCloseTime > T#0MS) THEN
+        lrPositionDelta := TIME_TO_LREAL(tMovementDelta) * 100.0 / TIME_TO_LREAL(tCloseTime);
+        lrPosition := MAX(0.0, lrPosition - lrPositionDelta);
+    END_IF
+
+    IF ((eState = E_BlindState.Opening) AND (lrPosition >= LREAL(nTargetPosition)))
+        OR ((eState = E_BlindState.Closing) AND (lrPosition <= LREAL(nTargetPosition))) THEN
+        lrPosition := LREAL(nTargetPosition);
+        eState := E_BlindState.Idle;
+        ePendingDirection := E_BlindDirection.None;
+    END_IF
+END_IF
+
+// Complete a direction change only after both relay outputs have remained off.
+IF (eState = E_BlindState.DirectionChangeDelay) AND fbDirectionDelayTimer.Q THEN
+    IF ePendingDirection = E_BlindDirection.Open THEN
+        eState := E_BlindState.Opening;
+        eLastDirection := E_BlindDirection.Open;
+        tLastMovementElapsed := T#0MS;
+    ELSIF ePendingDirection = E_BlindDirection.Close THEN
+        eState := E_BlindState.Closing;
+        eLastDirection := E_BlindDirection.Close;
+        tLastMovementElapsed := T#0MS;
+    ELSE
+        eState := E_BlindState.Idle;
+    END_IF
+    ePendingDirection := E_BlindDirection.None;
+END_IF
+
+// Process the most recent method call. Multiple calls in one scan use last-call-wins.
+IF bCommandPending THEN
+    bCommandPending := FALSE;
+
+    CASE eRequestedAction OF
+        E_BlindAction.Stop:
+            eState := E_BlindState.Idle;
+            ePendingDirection := E_BlindDirection.None;
+
+        E_BlindAction.Open:
+            nTargetPosition := 100;
+
+        E_BlindAction.Close:
+            nTargetPosition := 0;
+
+        E_BlindAction.SetPosition:
+            nTargetPosition := MIN(nRequestedPosition, 100);
+
+        ELSE
+            // No operation.
+    END_CASE
+
+    IF eRequestedAction <> E_BlindAction.Stop THEN
+        IF NOT bPositionInitialized OR NOT bRelaysValid THEN
+            eState := E_BlindState.Idle;
+            ePendingDirection := E_BlindDirection.None;
+        ELSIF (eRequestedAction = E_BlindAction.Open)
+            OR (eRequestedAction = E_BlindAction.Close)
+            OR (eRequestedAction = E_BlindAction.SetPosition) THEN
+
+            lrTargetPosition := LREAL(nTargetPosition);
+
+            IF lrTargetPosition > lrPosition THEN
+                ePendingDirection := E_BlindDirection.Open;
+            ELSIF lrTargetPosition < lrPosition THEN
+                ePendingDirection := E_BlindDirection.Close;
+            ELSE
+                ePendingDirection := E_BlindDirection.None;
+                eState := E_BlindState.Idle;
+            END_IF
+
+            IF ePendingDirection <> E_BlindDirection.None THEN
+                IF (eLastDirection <> E_BlindDirection.None)
+                    AND (ePendingDirection <> eLastDirection) THEN
+                    eState := E_BlindState.DirectionChangeDelay;
+                ELSE
+                    IF ePendingDirection = E_BlindDirection.Open THEN
+                        eState := E_BlindState.Opening;
+                    ELSE
+                        eState := E_BlindState.Closing;
+                    END_IF
+                    eLastDirection := ePendingDirection;
+                    ePendingDirection := E_BlindDirection.None;
+                    tLastMovementElapsed := T#0MS;
+                END_IF
+            END_IF
+        END_IF
+    END_IF
+END_IF
+
+// A missing relay reference is treated as a configuration fault: never attempt motion.
+IF NOT bRelaysValid THEN
+    eState := E_BlindState.Idle;
+    ePendingDirection := E_BlindDirection.None;
+ELSE
+    CASE eState OF
+        E_BlindState.Opening:
+            iCloseRelay.TurnOff();
+            iOpenRelay.TurnOn();
+
+        E_BlindState.Closing:
+            iOpenRelay.TurnOff();
+            iCloseRelay.TurnOn();
+
+        ELSE
+            iOpenRelay.TurnOff();
+            iCloseRelay.TurnOff();
+    END_CASE
+END_IF
+
+// Clamp retained estimate defensively.
+lrPosition := LIMIT(0.0, lrPosition, 100.0);
+]]></ST>
+    </Implementation>
+    <Property Name="DeviceId" Id="{7B1A0006-4D21-4A10-9C01-000000000016}">
+      <Declaration><![CDATA[PROPERTY DeviceId : ST_DeviceId]]></Declaration>
+      <Get Name="Get" Id="{7B1A0006-4D21-4A10-9C01-000000000026}">
+        <Declaration><![CDATA[]]></Declaration>
+        <Implementation><ST><![CDATA[DeviceId := stDeviceId;
+]]></ST></Implementation>
+      </Get>
+    </Property>
+    <Property Name="Position" Id="{7B1A0006-4D21-4A10-9C01-000000000036}">
+      <Declaration><![CDATA[PROPERTY Position : USINT]]></Declaration>
+      <Get Name="Get" Id="{7B1A0006-4D21-4A10-9C01-000000000046}">
+        <Declaration><![CDATA[]]></Declaration>
+        <Implementation><ST><![CDATA[Position := LREAL_TO_USINT(LIMIT(0.0, lrPosition, 100.0) + 0.5);
+]]></ST></Implementation>
+      </Get>
+    </Property>
+    <Property Name="IsMoving" Id="{7B1A0006-4D21-4A10-9C01-000000000056}">
+      <Declaration><![CDATA[PROPERTY IsMoving : BOOL]]></Declaration>
+      <Get Name="Get" Id="{7B1A0006-4D21-4A10-9C01-000000000066}">
+        <Declaration><![CDATA[]]></Declaration>
+        <Implementation><ST><![CDATA[IsMoving := (eState = E_BlindState.Opening) OR (eState = E_BlindState.Closing);
+]]></ST></Implementation>
+      </Get>
+    </Property>
+    <Property Name="IsPositionInitialized" Id="{7B1A0006-4D21-4A10-9C01-000000000076}">
+      <Declaration><![CDATA[PROPERTY IsPositionInitialized : BOOL]]></Declaration>
+      <Get Name="Get" Id="{7B1A0006-4D21-4A10-9C01-000000000086}">
+        <Declaration><![CDATA[]]></Declaration>
+        <Implementation><ST><![CDATA[IsPositionInitialized := bPositionInitialized;
+]]></ST></Implementation>
+      </Get>
+    </Property>
+    <Method Name="Open" Id="{7B1A0006-4D21-4A10-9C01-000000000096}">
+      <Declaration><![CDATA[METHOD PUBLIC Open]]></Declaration>
+      <Implementation><ST><![CDATA[eRequestedAction := E_BlindAction.Open;
+bCommandPending := TRUE;
+]]></ST></Implementation>
+    </Method>
+    <Method Name="Close" Id="{7B1A0006-4D21-4A10-9C01-000000000106}">
+      <Declaration><![CDATA[METHOD PUBLIC Close]]></Declaration>
+      <Implementation><ST><![CDATA[eRequestedAction := E_BlindAction.Close;
+bCommandPending := TRUE;
+]]></ST></Implementation>
+    </Method>
+    <Method Name="Stop" Id="{7B1A0006-4D21-4A10-9C01-000000000116}">
+      <Declaration><![CDATA[METHOD PUBLIC Stop]]></Declaration>
+      <Implementation><ST><![CDATA[eRequestedAction := E_BlindAction.Stop;
+bCommandPending := TRUE;
+]]></ST></Implementation>
+    </Method>
+    <Method Name="SetPosition" Id="{7B1A0006-4D21-4A10-9C01-000000000126}">
+      <Declaration><![CDATA[METHOD PUBLIC SetPosition
+VAR_INPUT
+    nPosition : USINT;
+END_VAR]]></Declaration>
+      <Implementation><ST><![CDATA[nRequestedPosition := MIN(nPosition, 100);
+eRequestedAction := E_BlindAction.SetPosition;
+bCommandPending := TRUE;
+]]></ST></Implementation>
+    </Method>
+    <Method Name="InitializePosition" Id="{7B1A0006-4D21-4A10-9C01-000000000136}">
+      <Declaration><![CDATA[METHOD PUBLIC InitializePosition
+VAR_INPUT
+    nPosition : USINT;
+END_VAR
+VAR_OUTPUT
+    bSuccess : BOOL;
+END_VAR]]></Declaration>
+      <Implementation><ST><![CDATA[bSuccess := FALSE;
+IF (eState = E_BlindState.Idle)
+    AND __ISVALIDREF(iOpenRelay)
+    AND __ISVALIDREF(iCloseRelay)
+    AND NOT iOpenRelay.IsOn
+    AND NOT iCloseRelay.IsOn THEN
+    lrPosition := LREAL(MIN(nPosition, 100));
+    bPositionInitialized := TRUE;
+    eLastDirection := E_BlindDirection.None;
+    bSuccess := TRUE;
+END_IF
+]]></ST></Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>
