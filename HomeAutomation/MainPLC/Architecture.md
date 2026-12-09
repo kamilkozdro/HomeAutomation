@@ -164,7 +164,7 @@ The R3 blind is controlled by two local switches, `R3Open` and `R3Close`. Each s
 - A long click recalls the preset associated with that switch using `SetPosition`.
 - Three short clicks store the current estimated position in that switch's preset.
 
-The two preset positions are independent: the open-side and close-side switch can recall different intermediate positions. They are estimates, not measured physical positions.
+The two preset positions are independent and are initialized to 75% (`nR3PresetPosOpen`) and 25% (`nR3PresetPosClose`). These values are separate from the fixed end positions: `Open` always targets 100%, and `Close` always targets 0%. Three short clicks overwrite only the preset belonging to the switch used; a long click recalls that preset. Preset values are retained and represent estimated, not measured, physical positions.
 
 ## 5. Light command flow
 
