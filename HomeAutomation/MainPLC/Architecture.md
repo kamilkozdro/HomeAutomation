@@ -59,9 +59,10 @@ fbHouse();
 
 `FB_House` is responsible for coordinating the application scan. Its current execution order is:
 
-1. Clear all light command structures.
+1. Clear light and blind command structures.
 2. Execute room logic (`FB_LivingRoom`).
-3. Execute the light-device chain through `ExecuteLights()`.
+3. Execute the blind command/device/relay chain through `ExecuteBlinds()`.
+4. Execute the light-device chain through `ExecuteLights()`.
 
 The order is intentional: room logic writes fresh commands after the previous scan's commands have been cleared, and the actuator controllers consume those commands later in the same scan.
 
@@ -71,9 +72,9 @@ The order is intentional: room logic writes fresh commands after the previous sc
 
 Room function blocks are self-contained and are called by `FB_House`. They do not receive actuator references through `VAR_INPUT`.
 
-The room owns its local input-device instances and input placeholders. It decides which commands should be written to the global command GVL. For example, `FB_LivingRoom` reads its local switches and writes commands for the living-room ceiling, wall and ambient lights.
+The room owns its local input-device instances and input placeholders. It decides which commands should be written to the global command GVL. For example, `FB_LivingRoom` reads its local switches and writes commands for the living-room ceiling, wall and ambient lights, as well as the R3 blind.
 
-Room logic does not directly execute the relay outputs. This keeps room behavior independent of the particular relay implementation.
+Room logic does not directly execute relay outputs. Blind commissioning is the exception to the command path: the room may call `InitializePosition` when an explicit commissioning request is set, but normal movement is routed through `GVL_BlindCmds` and `FB_BlindCtrl`.
 
 ## 4. Device architecture
 
@@ -153,7 +154,17 @@ The relay state exposed by the current abstraction is logical/requested state. T
 
 The retained position is not assumed to be valid on a fresh installation. Motion is inhibited until `InitializePosition(nPosition)` succeeds while the blind is idle and both relays report off. The installer/operator must first place the blind at a known physical position and initialize the estimate to that value. After a restart, the retained estimate is reused and motion is not resumed automatically.
 
-The low-level `FB_Blind` is now present, but the command controller, global blind instances/command GVLs and house-level scan integration are not yet implemented.
+The blind command path is implemented with `FB_BlindCtrl`, `GVL_Blinds`, `GVL_BlindCmds` and house-level scan integration. `GVL_Blinds` currently contains the Living Room R3 instance. Its open and close travel times default to zero, which intentionally inhibits movement until measured values are configured.
+
+### 4.6 Living Room R3 switch behavior
+
+The R3 blind is controlled by two local switches, `R3Open` and `R3Close`. Each switch has its own retained preset position:
+
+- One short click requests the corresponding end position (open or closed). If the blind is already moving, either switch's short click requests `Stop`.
+- A long click recalls the preset associated with that switch using `SetPosition`.
+- Three short clicks store the current estimated position in that switch's preset.
+
+The two preset positions are independent: the open-side and close-side switch can recall different intermediate positions. They are estimates, not measured physical positions.
 
 ## 5. Light command flow
 
@@ -205,9 +216,15 @@ These are actuator-side objects. Input devices such as room switches remain loca
 
 ### 6.2 GVL_Relays
 
-`GVL_Relays` contains the globally shared relay identifiers and relay function-block instances currently used by the living-room lights. Relays are kept in their own category-specific GVL because each relay is an independent actuator and may be reused by devices other than lights.
+`GVL_Relays` contains the globally shared relay identifiers and relay function-block instances currently used by the living-room lights and the R3 blind. Relays are kept in their own category-specific GVL because each relay is an independent actuator and may be reused by different devices.
 
-### 6.3 GVL_LightCmds
+### 6.3 GVL_Blinds and GVL_BlindCmds
+
+`GVL_Blinds` contains the global R3 blind instance, its device identifier, independently configurable opening/closing travel times and explicit commissioning inputs. Travel times default to zero and must be configured from measured full-travel durations before the blind can move.
+
+`GVL_BlindCmds` contains the scan-pulse command structure for R3. `FB_House` clears the action at the beginning of each scan, room logic writes a command, and `FB_BlindCtrl` translates it into a call on `I_Blind`.
+
+### 6.4 GVL_LightCmds
 
 `GVL_LightCmds` contains one `ST_LightCmd` structure for each currently configured living-room light:
 
@@ -226,11 +243,16 @@ The relevant call sequence in the current application is:
 ```text
 MAIN
  └─ FB_House
-     ├─ ClearLightCommands
+     ├─ ClearLightCommands / ClearBlindCommands
      ├─ FB_LivingRoom
      │   ├─ FB_SwitchMonostable instances
      │   ├─ FB_SwitchCtrl instances
-     │   └─ Write GVL_LightCmds
+     │   ├─ Write GVL_LightCmds
+     │   └─ Write GVL_BlindCmds
+     ├─ ExecuteBlinds
+     │   ├─ FB_BlindCtrl
+     │   ├─ FB_Blind
+     │   └─ R3 open/close relay instances
      └─ ExecuteLights
          ├─ Initialize/call FB_Light instances with `GVL_Relays` relay references
          ├─ Call FB_LightCtrl instances
@@ -273,7 +295,7 @@ The following items are possible extensions. They are **not claims about functio
 
 ### 10.2 Additional devices
 
-- Add `FB_BlindCtrl`, global blind instances and command GVLs, and integrate blind execution into `FB_House`.
+- Extend blind support to additional rooms and devices, and add hardware-specific I/O mapping.
 - Implement gate control with sensor-based confirmation of open and closed states.
 - Add further input devices, such as motion sensors and a weather station, using the existing device/interface separation.
 - Add hardware-specific implementations while keeping room logic independent of the underlying I/O details.
