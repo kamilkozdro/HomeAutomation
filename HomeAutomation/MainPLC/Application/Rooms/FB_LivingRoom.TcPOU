@@ -7,28 +7,46 @@ VAR
     bCeilingSwitchInput : BOOL;
     bWallSwitchInput    : BOOL;
     bAmbientSwitchInput : BOOL;
+    bR3OpenSwitchInput  : BOOL;
+    bR3CloseSwitchInput : BOOL;
 
     stCeilingSwitchId : ST_DeviceId := (sId := 101, sName := 'Ceiling Switch', sRoom := 'Living Room');
     stWallSwitchId    : ST_DeviceId := (sId := 102, sName := 'Wall Switch', sRoom := 'Living Room');
     stAmbientSwitchId : ST_DeviceId := (sId := 103, sName := 'Ambient Switch', sRoom := 'Living Room');
+    stR3OpenSwitchId  : ST_DeviceId := (sId := 104, sName := 'R3 Open Switch', sRoom := 'Living Room');
+    stR3CloseSwitchId : ST_DeviceId := (sId := 105, sName := 'R3 Close Switch', sRoom := 'Living Room');
 
     fbCeilingSwitch : FB_SwitchMonostable;
     fbWallSwitch    : FB_SwitchMonostable;
     fbAmbientSwitch : FB_SwitchMonostable;
+    fbR3OpenSwitch  : FB_SwitchMonostable;
+    fbR3CloseSwitch : FB_SwitchMonostable;
 
     fbCeilingSwitchCtrl : FB_SwitchCtrl;
     fbWallSwitchCtrl    : FB_SwitchCtrl;
     fbAmbientSwitchCtrl : FB_SwitchCtrl;
+    fbR3OpenSwitchCtrl  : FB_SwitchCtrl;
+    fbR3CloseSwitchCtrl : FB_SwitchCtrl;
+
+    bR3PositionInitializationSucceeded : BOOL;
+END_VAR
+VAR RETAIN
+    nR3OpenPresetPosition  : USINT;
+    nR3ClosePresetPosition : USINT;
 END_VAR
 ]]></Declaration>
     <Implementation>
       <ST><![CDATA[fbCeilingSwitch(stDeviceId := stCeilingSwitchId, bInput := bCeilingSwitchInput);
 fbWallSwitch(stDeviceId := stWallSwitchId, bInput := bWallSwitchInput);
 fbAmbientSwitch(stDeviceId := stAmbientSwitchId, bInput := bAmbientSwitchInput);
+fbR3OpenSwitch(stDeviceId := stR3OpenSwitchId, bInput := bR3OpenSwitchInput);
+fbR3CloseSwitch(stDeviceId := stR3CloseSwitchId, bInput := bR3CloseSwitchInput);
 
 fbCeilingSwitchCtrl(iSwitch := fbCeilingSwitch);
 fbWallSwitchCtrl(iSwitch := fbWallSwitch);
 fbAmbientSwitchCtrl(iSwitch := fbAmbientSwitch);
+fbR3OpenSwitchCtrl(iSwitch := fbR3OpenSwitch);
+fbR3CloseSwitchCtrl(iSwitch := fbR3CloseSwitch);
 
 // Room logic writes commands; FB_House resets command pulses once per scan.
 IF fbCeilingSwitchCtrl.stControlData.bShortClick THEN
@@ -53,6 +71,58 @@ END_IF
 IF fbAmbientSwitchCtrl.stControlData.bShortClick AND
    (fbAmbientSwitchCtrl.stControlData.nShortClickCount = 1) THEN
     GVL_LightCmds.stLivingRoomAmbientCmd.eAction := E_LightAction.Toggle;
+END_IF
+
+ 
+// Commission the retained position only after explicitly requesting initialization
+// with the blind physically placed at the configured known position.
+IF GVL_Blinds.bLivingRoomR3InitializePosition
+    AND NOT GVL_Blinds.fbLivingRoomR3.IsPositionInitialized THEN
+    GVL_Blinds.fbLivingRoomR3.InitializePosition(
+        nPosition := GVL_Blinds.nLivingRoomR3InitialPosition,
+        bSuccess => bR3PositionInitializationSucceeded
+    );
+    IF bR3PositionInitializationSucceeded THEN
+        GVL_Blinds.bLivingRoomR3InitializePosition := FALSE;
+    END_IF
+END_IF
+
+// R3 Open switch: single click toggles between moving-to-open and stopped;
+// long click recalls this switch's stored preset; triple click stores current position.
+IF fbR3OpenSwitchCtrl.stControlData.bShortClick THEN
+    CASE fbR3OpenSwitchCtrl.stControlData.nShortClickCount OF
+        1:
+            IF GVL_Blinds.fbLivingRoomR3.IsMoving THEN
+                GVL_Blinds.fbLivingRoomR3.Stop();
+            ELSE
+                GVL_Blinds.fbLivingRoomR3.Open();
+            END_IF
+        3:
+            nR3OpenPresetPosition := GVL_Blinds.fbLivingRoomR3.Position;
+    END_CASE
+END_IF
+
+IF fbR3OpenSwitchCtrl.stControlData.bLongClick THEN
+    GVL_Blinds.fbLivingRoomR3.SetPosition(nPosition := nR3OpenPresetPosition);
+END_IF
+
+// R3 Close switch: single click toggles between moving-to-close and stopped;
+// long click recalls this switch's stored preset; triple click stores current position.
+IF fbR3CloseSwitchCtrl.stControlData.bShortClick THEN
+    CASE fbR3CloseSwitchCtrl.stControlData.nShortClickCount OF
+        1:
+            IF GVL_Blinds.fbLivingRoomR3.IsMoving THEN
+                GVL_Blinds.fbLivingRoomR3.Stop();
+            ELSE
+                GVL_Blinds.fbLivingRoomR3.Close();
+            END_IF
+        3:
+            nR3ClosePresetPosition := GVL_Blinds.fbLivingRoomR3.Position;
+    END_CASE
+END_IF
+
+IF fbR3CloseSwitchCtrl.stControlData.bLongClick THEN
+    GVL_Blinds.fbLivingRoomR3.SetPosition(nPosition := nR3ClosePresetPosition);
 END_IF
 ]]></ST>
     </Implementation>
