@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <Itf Name="I_Blind" Id="{7B1A0005-4D21-4A10-9C01-000000000005}">
+    <Declaration><![CDATA[INTERFACE I_Blind EXTENDS I_Device
+]]></Declaration>
+    <Property Name="Position" Id="{7B1A0005-4D21-4A10-9C01-000000000015}">
+      <Declaration><![CDATA[PROPERTY Position : USINT]]></Declaration>
+      <Get Name="Get" Id="{7B1A0005-4D21-4A10-9C01-000000000025}">
+        <Declaration><![CDATA[]]></Declaration>
+      </Get>
+    </Property>
+    <Property Name="IsMoving" Id="{7B1A0005-4D21-4A10-9C01-000000000035}">
+      <Declaration><![CDATA[PROPERTY IsMoving : BOOL]]></Declaration>
+      <Get Name="Get" Id="{7B1A0005-4D21-4A10-9C01-000000000045}">
+        <Declaration><![CDATA[]]></Declaration>
+      </Get>
+    </Property>
+    <Property Name="IsPositionInitialized" Id="{7B1A0005-4D21-4A10-9C01-000000000055}">
+      <Declaration><![CDATA[PROPERTY IsPositionInitialized : BOOL]]></Declaration>
+      <Get Name="Get" Id="{7B1A0005-4D21-4A10-9C01-000000000065}">
+        <Declaration><![CDATA[]]></Declaration>
+      </Get>
+    </Property>
+    <Method Name="Open" Id="{7B1A0005-4D21-4A10-9C01-000000000075}">
+      <Declaration><![CDATA[METHOD Open]]></Declaration>
+    </Method>
+    <Method Name="Close" Id="{7B1A0005-4D21-4A10-9C01-000000000085}">
+      <Declaration><![CDATA[METHOD Close]]></Declaration>
+    </Method>
+    <Method Name="Stop" Id="{7B1A0005-4D21-4A10-9C01-000000000095}">
+      <Declaration><![CDATA[METHOD Stop]]></Declaration>
+    </Method>
+    <Method Name="SetPosition" Id="{7B1A0005-4D21-4A10-9C01-000000000105}">
+      <Declaration><![CDATA[METHOD SetPosition
+VAR_INPUT
+    nPosition : USINT;
+END_VAR]]></Declaration>
+    </Method>
+    <Method Name="InitializePosition" Id="{7B1A0005-4D21-4A10-9C01-000000000115}">
+      <Declaration><![CDATA[METHOD InitializePosition
+VAR_INPUT
+    nPosition : USINT;
+END_VAR
+VAR_OUTPUT
+    bSuccess : BOOL;
+END_VAR]]></Declaration>
+    </Method>
+  </Itf>
+</TcPlcObject>
