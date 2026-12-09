@@ -27,6 +27,18 @@
     <Compile Include="Application\Devices\DUTs\ST_DeviceId.TcDUT">
       <SubType>Code</SubType>
     </Compile>
+    <Compile Include="Application\Devices\Blind\DUTs\E_BlindState.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="Application\Devices\Blind\DUTs\E_BlindDirection.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="Application\Devices\Blind\DUTs\E_BlindAction.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="Application\Devices\Blind\DUTs\ST_BlindCmd.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
     <Compile Include="Application\Devices\Light\DUTs\E_LightAction.TcDUT">
       <SubType>Code</SubType>
     </Compile>
@@ -60,6 +72,9 @@
     <Compile Include="Application\Devices\Relay\ITFs\I_Relay.TcIO">
       <SubType>Code</SubType>
     </Compile>
+    <Compile Include="Application\Devices\Blind\ITFs\I_Blind.TcIO">
+      <SubType>Code</SubType>
+    </Compile>
     <Compile Include="Application\Devices\Light\ITFs\I_Light.TcIO">
       <SubType>Code</SubType>
     </Compile>
@@ -82,6 +97,9 @@
       <SubType>Code</SubType>
     </Compile>
     <Compile Include="Application\Devices\Relay\POUs\FB_RelayBistableToggle.TcPOU">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="Application\Devices\Blind\POUs\FB_Blind.TcPOU">
       <SubType>Code</SubType>
     </Compile>
   </ItemGroup>
