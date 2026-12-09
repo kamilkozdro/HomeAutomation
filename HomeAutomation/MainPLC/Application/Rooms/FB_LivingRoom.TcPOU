@@ -36,7 +36,8 @@ VAR RETAIN
 END_VAR
 ]]></Declaration>
     <Implementation>
-      <ST><![CDATA[fbCeilingSwitch(stDeviceId := stCeilingSwitchId, bInput := bCeilingSwitchInput);
+      <ST><![CDATA[// Update input devices and their event controllers first.
+fbCeilingSwitch(stDeviceId := stCeilingSwitchId, bInput := bCeilingSwitchInput);
 fbWallSwitch(stDeviceId := stWallSwitchId, bInput := bWallSwitchInput);
 fbAmbientSwitch(stDeviceId := stAmbientSwitchId, bInput := bAmbientSwitchInput);
 fbR3OpenSwitch(stDeviceId := stR3OpenSwitchId, bInput := bR3OpenSwitchInput);
@@ -48,7 +49,16 @@ fbAmbientSwitchCtrl(iSwitch := fbAmbientSwitch);
 fbR3OpenSwitchCtrl(iSwitch := fbR3OpenSwitch);
 fbR3CloseSwitchCtrl(iSwitch := fbR3CloseSwitch);
 
-// Room logic writes commands; FB_House resets command pulses once per scan.
+// Handle room-specific command generation.
+HandleLights();
+HandleBlinds();
+]]></ST>
+    </Implementation>
+    <Method Name="HandleLights" Id="{D4E8A210-3B71-4C96-8F25-7A1B2C3D4010}">
+      <Declaration><![CDATA[METHOD PRIVATE HandleLights
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[// Room logic writes commands; FB_House resets command pulses once per scan.
 IF fbCeilingSwitchCtrl.stControlData.bShortClick THEN
     CASE fbCeilingSwitchCtrl.stControlData.nShortClickCount OF
         1:
@@ -72,9 +82,14 @@ IF fbAmbientSwitchCtrl.stControlData.bShortClick AND
    (fbAmbientSwitchCtrl.stControlData.nShortClickCount = 1) THEN
     GVL_LightCmds.stLivingRoomAmbientCmd.eAction := E_LightAction.Toggle;
 END_IF
-
- 
-// Commission the retained position only after explicitly requesting initialization
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="HandleBlinds" Id="{D4E8A210-3B71-4C96-8F25-7A1B2C3D4011}">
+      <Declaration><![CDATA[METHOD PRIVATE HandleBlinds
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[// Commission the retained position only after explicitly requesting initialization
 // with the blind physically placed at the configured known position.
 IF GVL_Blinds.bLivingRoomR3InitializePosition
     AND NOT GVL_Blinds.fbLivingRoomR3.IsPositionInitialized THEN
@@ -127,6 +142,7 @@ IF fbR3CloseSwitchCtrl.stControlData.bLongClick THEN
     GVL_BlindCmds.stLivingRoomR3Cmd.nPosition := nR3PresetPosClose;
 END_IF
 ]]></ST>
-    </Implementation>
+      </Implementation>
+    </Method>
   </POU>
 </TcPlcObject>
