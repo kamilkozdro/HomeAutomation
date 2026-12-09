@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.20">
+  <DUT Name="ST_BlindCmd" Id="{7B1A0004-4D21-4A10-9C01-000000000004}">
+    <Declaration><![CDATA[TYPE ST_BlindCmd :
+STRUCT
+    eAction   : E_BlindAction;
+    nPosition : USINT;
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>
