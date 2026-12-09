@@ -14,7 +14,7 @@ The application is organized around these responsibilities:
 - **Rooms** – interpret local input devices and decide which actions should be requested from actuators.
 - **Devices** – encapsulate device behavior behind interfaces.
 - **Global variable lists (GVLs)** – hold globally accessible actuator instances and their command structures.
-- **Integrations** – provide a separate location for external-system communication, such as a future Home Assistant integration.
+- **Project placeholders** – the source tree also contains directories reserved for possible future expansion; their presence does not imply implemented functionality.
 
 The design separates the decision *what should happen* from the implementation *how a device performs the action*.
 
@@ -30,8 +30,9 @@ The main application folders are:
 | `Application/Rooms` | Room logic, currently including `FB_LivingRoom`. |
 | `Application/Devices` | Device interfaces, data types and function blocks, grouped by device category. |
 | `Application/GVLs` | Global actuator instances and command data. |
-| `Application/Integrations` | Reserved structure for external integrations, including Home Assistant. |
-| `Application/Hardware` | Reserved structure for hardware-related abstractions and implementation. |
+| `Application/Home` and `Application/Home/Rooms` | Placeholder structure for future home- and room-level organization; currently contains no implemented room logic. |
+| `Application/Hardware` | Placeholder structure; no hardware abstraction implementation is currently present there. |
+| `Application/Integrations` and `Application/Integrations/HomeAssistant` | Placeholder structure; no integration implementation is currently present there. |
 | `Application/POUs` | Application entry point (`MAIN`). |
 | `PlcTask.TcTTO` | PLC task configuration. |
 
@@ -220,13 +221,11 @@ The house-level function block is the single orchestration point for these calls
 
 ## 8. Home Assistant and external integrations
 
-The project tree contains an `Application/Integrations/HomeAssistant` folder reserved for the integration.
+The repository currently contains the directory `Application/Integrations/HomeAssistant`, but it is only a structural placeholder (its subdirectories contain `.gitkeep` files). It does not contain an implemented Home Assistant integration.
 
-A completed MQTT communication layer, entity discovery mechanism, topic mapping or command bridge is not currently present in the inspected PLC source. The intended architectural boundary is that external integrations should translate external messages into application-level device operations or command data without embedding Home Assistant-specific behavior in room logic or basic device function blocks.
+MQTT communication, entity discovery, topic mapping and a command bridge are not implemented. MQTT is a possible integration approach, not a finalized implementation decision. If the integration is developed, its intended architectural boundary is to translate external messages into application-level device operations or command data without embedding Home Assistant-specific behavior in room logic or basic device function blocks. The final placement and structure of that implementation can be decided when the integration is designed.
 
-Until that integration is implemented, it should be treated as a planned extension rather than an existing capability.
-
-## 9. Current design principles
+## 9. Current design principles and assumptions
 
 The current architecture follows these principles:
 
@@ -236,12 +235,13 @@ The current architecture follows these principles:
 - Commands are device-category-specific structures rather than a universal command model.
 - Interfaces expose device capabilities and allow implementations to be substituted.
 - `FB_House` owns the execution order and calls shared actuator/controller instances once per scan.
-- External integrations are kept separate from core room and device behavior.
+- External integrations, if implemented, should be kept separate from core room and device behavior.
+- The current separation of rooms, devices, GVLs and house orchestration is an architectural choice based on the present application scope; it can be revisited when concrete requirements justify a change.
 - Logical device state is not treated as physical feedback unless feedback hardware is actually implemented.
 
 ## 10. Future Development
 
-The following items are possible extensions. They are **not claims about functionality currently implemented**.
+The following items are possible extensions. They are **not claims about functionality currently implemented**. Some corresponding directories already exist as empty placeholders; that does not mean the related features or abstractions have been designed or implemented.
 
 ### 10.1 Light control
 
