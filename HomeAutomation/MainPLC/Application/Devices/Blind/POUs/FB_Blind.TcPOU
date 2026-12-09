@@ -44,7 +44,10 @@ fbDirectionDelayTimer(
     PT := tDirectionChangeDelay
 );
 
-bRelaysValid := __ISVALIDREF(iOpenRelay) AND __ISVALIDREF(iCloseRelay);
+bRelaysValid := (iOpenRelay <> 0) AND (iCloseRelay <> 0);
+IF bRelaysValid THEN
+    bRelaysValid := iOpenRelay.DeviceId.bEnabled AND iCloseRelay.DeviceId.bEnabled;
+END_IF
 
 // Integrate the elapsed movement time before handling a new command.
 IF (eState = E_BlindState.Opening) OR (eState = E_BlindState.Closing) THEN
@@ -175,25 +178,26 @@ IF NOT bRelaysValid THEN
     ePendingDirection := E_BlindDirection.None;
 END_IF
 
-IF __ISVALIDREF(iOpenRelay) AND __ISVALIDREF(iCloseRelay) THEN
-    CASE eState OF
-        E_BlindState.Opening:
-            iCloseRelay.TurnOff();
-            iOpenRelay.TurnOn();
+IF iOpenRelay <> 0 THEN
+    IF iCloseRelay <> 0 THEN
+        CASE eState OF
+            E_BlindState.Opening:
+                iCloseRelay.TurnOff();
+                iOpenRelay.TurnOn();
 
-        E_BlindState.Closing:
-            iOpenRelay.TurnOff();
-            iCloseRelay.TurnOn();
+            E_BlindState.Closing:
+                iOpenRelay.TurnOff();
+                iCloseRelay.TurnOn();
 
-        ELSE
-            iOpenRelay.TurnOff();
-            iCloseRelay.TurnOff();
-    END_CASE
-ELSE
-    IF __ISVALIDREF(iOpenRelay) THEN
+            ELSE
+                iOpenRelay.TurnOff();
+                iCloseRelay.TurnOff();
+        END_CASE
+    ELSE
         iOpenRelay.TurnOff();
     END_IF
-    IF __ISVALIDREF(iCloseRelay) THEN
+ELSE
+    IF iCloseRelay <> 0 THEN
         iCloseRelay.TurnOff();
     END_IF
 END_IF
@@ -271,15 +275,13 @@ VAR_OUTPUT
     bSuccess : BOOL;
 END_VAR]]></Declaration>
       <Implementation><ST><![CDATA[bSuccess := FALSE;
-IF (eState = E_BlindState.Idle)
-    AND __ISVALIDREF(iOpenRelay)
-    AND __ISVALIDREF(iCloseRelay)
-    AND NOT iOpenRelay.IsOn
-    AND NOT iCloseRelay.IsOn THEN
-    lrPosition := USINT_TO_LREAL(MIN(nPosition, USINT#100));
-    bPositionInitialized := TRUE;
-    eLastDirection := E_BlindDirection.None;
-    bSuccess := TRUE;
+IF (eState = E_BlindState.Idle) AND (iOpenRelay <> 0) AND (iCloseRelay <> 0) THEN
+    IF NOT iOpenRelay.IsOn AND NOT iCloseRelay.IsOn THEN
+        lrPosition := USINT_TO_LREAL(MIN(nPosition, USINT#100));
+        bPositionInitialized := TRUE;
+        eLastDirection := E_BlindDirection.None;
+        bSuccess := TRUE;
+    END_IF
 END_IF
 ]]></ST></Implementation>
     </Method>
