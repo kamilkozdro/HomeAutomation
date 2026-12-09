@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.20">
+  <GVL Name="GVL_Hardware" Id="{A8100002-3B71-4C96-8F25-7A1B2C3D4010}">
+    <Declaration><![CDATA[{attribute 'qualified_only'}
+VAR_GLOBAL
+    // Physical digital inputs. Assign actual terminal addresses in the TwinCAT I/O configuration.
+    bCeilingSwitchInput  AT %I* : BOOL;
+    bWallSwitchInput     AT %I* : BOOL;
+    bAmbientSwitchInput  AT %I* : BOOL;
+    bR3OpenSwitchInput   AT %I* : BOOL;
+    bR3CloseSwitchInput  AT %I* : BOOL;
+
+    // Physical digital outputs. Assign actual terminal addresses in the TwinCAT I/O configuration.
+    bLivingRoomCeilingRelayOutput AT %Q* : BOOL;
+    bLivingRoomWallRelayOutput    AT %Q* : BOOL;
+    bLivingRoomAmbientRelayOutput AT %Q* : BOOL;
+    bR3OpenRelayOutput            AT %Q* : BOOL;
+    bR3CloseRelayOutput           AT %Q* : BOOL;
+END_VAR
+]]></Declaration>
+  </GVL>
+</TcPlcObject>
