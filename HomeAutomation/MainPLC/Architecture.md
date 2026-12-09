@@ -1,0 +1,290 @@
+# Home Automation – Architecture
+
+> **Status:** Architecture documentation for the currently implemented PLC application.
+>
+> This document describes the code currently present on the `Dev` branch. Items listed under [Future Development](#future-development) are plans or possible extensions, not implemented functionality.
+
+## 1. Overview
+
+The project is a modular home-automation application implemented in TwinCAT 3 using Structured Text and object-oriented PLC constructs.
+
+The application is organized around these responsibilities:
+
+- **House orchestration** – coordinates room logic and execution of shared actuator devices.
+- **Rooms** – interpret local input devices and decide which actions should be requested from actuators.
+- **Devices** – encapsulate device behavior behind interfaces.
+- **Global variable lists (GVLs)** – hold globally accessible actuator instances and their command structures.
+- **Integrations** – provide a separate location for external-system communication, such as a future Home Assistant integration.
+
+The design separates the decision *what should happen* from the implementation *how a device performs the action*.
+
+## 2. Project structure
+
+The PLC application is located in `HomeAutomation/MainPLC`.
+
+The main application folders are:
+
+| Path | Responsibility |
+|---|---|
+| `Application/House` | House-level orchestration (`FB_House`). |
+| `Application/Rooms` | Room logic, currently including `FB_LivingRoom`. |
+| `Application/Devices` | Device interfaces, data types and function blocks, grouped by device category. |
+| `Application/GVLs` | Global actuator instances and command data. |
+| `Application/Integrations` | Reserved structure for external integrations, including Home Assistant. |
+| `Application/Hardware` | Reserved structure for hardware-related abstractions and implementation. |
+| `Application/POUs` | Application entry point (`MAIN`). |
+| `PlcTask.TcTTO` | PLC task configuration. |
+
+Device categories currently represented in the source tree include Light, Relay and Switch. Blind and Gate folders exist as structural placeholders; they do not represent completed device implementations.
+
+## 3. Application execution and responsibilities
+
+### 3.1 Entry point
+
+The `MAIN` program creates and calls one `FB_House` instance. House-level coordination is therefore kept out of the PLC entry point.
+
+Conceptually:
+
+```iecst
+PROGRAM MAIN
+VAR
+    fbHouse : FB_House;
+END_VAR
+
+fbHouse();
+```
+
+### 3.2 House orchestration
+
+`FB_House` is responsible for coordinating the application scan. Its current execution order is:
+
+1. Clear all light command structures.
+2. Execute room logic (`FB_LivingRoom`).
+3. Execute the light-device chain through `ExecuteLights()`.
+
+The order is intentional: room logic writes fresh commands after the previous scan's commands have been cleared, and the actuator controllers consume those commands later in the same scan.
+
+`FB_House` also owns the light-controller instances. Each `FB_LightCtrl` instance is associated with exactly one light.
+
+### 3.3 Room logic
+
+Room function blocks are self-contained and are called by `FB_House`. They do not receive actuator references through `VAR_INPUT`.
+
+The room owns its local input-device instances and input placeholders. It decides which commands should be written to the global command GVL. For example, `FB_LivingRoom` reads its local switches and writes commands for the living-room ceiling, wall and ambient lights.
+
+Room logic does not directly execute the relay outputs. This keeps room behavior independent of the particular relay implementation.
+
+## 4. Device architecture
+
+### 4.1 Common device identity
+
+`ST_DeviceId` provides common metadata for devices:
+
+| Field | Meaning |
+|---|---|
+| `sId` | Numeric device identifier. |
+| `sName` | Human-readable device name. |
+| `sRoom` | Room associated with the device. |
+| `bEnabled` | Indicates whether the device is enabled; defaults to `TRUE`. |
+
+The identifier is kept close to the device instance it describes. Consequently, identifiers for globally shared lights and relays are declared in `GVL_Lights`, while switch identifiers are local to the room that owns those switches.
+
+### 4.2 Interfaces
+
+`I_Device` is the common device abstraction. Specialized interfaces extend it to expose capabilities specific to a device category.
+
+The currently implemented device interfaces include:
+
+- `I_Switch` – exposes the current pressed state and one-scan press/release events.
+- `I_Relay` – exposes the logical on/off state and the `TurnOn`, `TurnOff` and `Toggle` operations.
+- `I_Light` – exposes light state and light operations, including `SetBrightness`.
+
+The interfaces describe capabilities, not a universal command or state enumeration. Commands remain specific to the device category.
+
+### 4.3 Switch input and switch control
+
+`FB_SwitchMonostable` implements `I_Switch`. It compares the current Boolean input with the previous scan to detect press and release edges.
+
+Its public interface distinguishes:
+
+- `IsPressed` – current input state.
+- `Pressed` – one-scan pulse on the press edge.
+- `Released` – one-scan pulse on the release edge.
+
+The function block assumes that the input signal is already suitable for edge detection. Debouncing is not implemented in this block.
+
+`FB_SwitchCtrl` interprets the switch events and produces `ST_SwitchControlData` for room logic. It recognizes short-click sequences, a longer click and a hold/release sequence. Its timing inputs currently have defaults of 250 ms (short-click threshold), 1000 ms (hold threshold) and 350 ms (multi-click sequence timeout); they can be overridden on an instance.
+
+The controller reports events as data. It does not decide which light, blind or other actuator should respond.
+
+### 4.4 Light and relay
+
+`FB_Light` implements `I_Light` and delegates switching operations to an object implementing `I_Relay`.
+
+The current `FB_Light` implementation is relay-backed:
+
+- `TurnOn`, `TurnOff` and `Toggle` are delegated to the relay.
+- `SetBrightness(0)` turns the relay off.
+- `SetBrightness(1..100)` turns the relay on.
+
+Therefore, the current relay-backed light does **not** provide physical dimming. The brightness command is expressed as a percentage, but actual intermediate brightness levels require a dimmer-capable implementation.
+
+The relay function blocks represent different output behaviors:
+
+- `FB_RelayMonostable`
+- `FB_RelayBistableSetReset`
+- `FB_RelayBistableToggle`
+
+The relay state exposed by the current abstraction is logical/requested state. There is no output feedback in the current relay design, so this state must not be interpreted as confirmation that the physical load has switched successfully.
+
+## 5. Light command flow
+
+### 5.1 Command data
+
+Light commands are represented by `ST_LightCmd` and `E_LightAction`.
+
+The action values are:
+
+| Action | Meaning |
+|---|---|
+| `None` | No command for this scan. |
+| `Toggle` | Invert the current logical light state. |
+| `TurnOn` | Turn the light on. |
+| `TurnOff` | Turn the light off. |
+| `SetBrightness` | Apply a brightness value from 0 to 100. |
+
+`nBrightness` is meaningful for `SetBrightness`. `FB_LightCtrl` clamps the supplied value to a maximum of 100 before calling the light interface.
+
+### 5.2 Command lifecycle
+
+The current command path is:
+
+1. `FB_House.ClearLightCommands()` sets each light action to `None` and brightness to zero.
+2. The room executes its local switch and switch-controller instances.
+3. Room logic writes an action to the relevant structure in `GVL_LightCmds`.
+4. `FB_House.ExecuteLights()` calls the light controllers.
+5. Each `FB_LightCtrl` translates the command into a call on its `I_Light` reference.
+6. `FB_Light` delegates the operation to its `I_Relay` reference.
+7. The relay function block is called to update its output.
+
+Commands are therefore scan-based pulses. The room must write a command in the scan in which the action is requested; the house clears it again at the start of the next scan.
+
+### 5.3 Example: living-room light
+
+A short-click event from the living-room ceiling switch is interpreted by `FB_LivingRoom`. Depending on the reported click count, the room writes a command for the ceiling light or requests that all three living-room lights turn off.
+
+The room writes to `GVL_LightCmds`; it does not call `FB_LightCtrl` or the relay directly.
+
+## 6. Global variable lists
+
+### 6.1 GVL_Lights
+
+`GVL_Lights` contains the globally shared living-room actuator objects currently used by the application:
+
+- Relay device identifiers and relay function-block instances.
+- Light device identifiers and light function-block instances.
+
+These are actuator-side objects. Input devices such as room switches remain local to their room function block.
+
+### 6.2 GVL_LightCmds
+
+`GVL_LightCmds` contains one `ST_LightCmd` structure for each currently configured living-room light:
+
+- `stLivingRoomCeilingCmd`
+- `stLivingRoomWallCmd`
+- `stLivingRoomAmbientCmd`
+
+The GVL is the communication point between room decision logic and house-level actuator execution. It stores command data, not device instances.
+
+Both GVLs use the `qualified_only` attribute, so their variables are accessed with the GVL name as a qualifier.
+
+## 7. PLC scan and call order
+
+The relevant call sequence in the current application is:
+
+```text
+MAIN
+ └─ FB_House
+     ├─ ClearLightCommands
+     ├─ FB_LivingRoom
+     │   ├─ FB_SwitchMonostable instances
+     │   ├─ FB_SwitchCtrl instances
+     │   └─ Write GVL_LightCmds
+     └─ ExecuteLights
+         ├─ Initialize/call FB_Light instances with relay references
+         ├─ Call FB_LightCtrl instances
+         └─ Call relay instances
+```
+
+The house-level function block is the single orchestration point for these calls. Device and controller instances that depend on scan-to-scan state should be called once per PLC scan, in a consistent order.
+
+## 8. Home Assistant and external integrations
+
+The project tree contains an `Application/Integrations/HomeAssistant` folder reserved for the integration.
+
+A completed MQTT communication layer, entity discovery mechanism, topic mapping or command bridge is not currently present in the inspected PLC source. The intended architectural boundary is that external integrations should translate external messages into application-level device operations or command data without embedding Home Assistant-specific behavior in room logic or basic device function blocks.
+
+Until that integration is implemented, it should be treated as a planned extension rather than an existing capability.
+
+## 9. Current design principles
+
+The current architecture follows these principles:
+
+- Room logic decides **what** should happen; device function blocks implement **how** it happens.
+- Actuator instances are globally accessible through category-specific GVLs.
+- Input/event devices are owned locally by the room that uses them.
+- Commands are device-category-specific structures rather than a universal command model.
+- Interfaces expose device capabilities and allow implementations to be substituted.
+- `FB_House` owns the execution order and calls shared actuator/controller instances once per scan.
+- External integrations are kept separate from core room and device behavior.
+- Logical device state is not treated as physical feedback unless feedback hardware is actually implemented.
+
+## 10. Future Development
+
+The following items are possible extensions. They are **not claims about functionality currently implemented**.
+
+### 10.1 Light control
+
+- Extend `FB_LightCtrl` with smooth fade-in and fade-out behavior.
+- Add schedules and timed lighting behavior.
+- Add brightness memory, including restoring a previously selected brightness.
+- Add dimmer-capable light implementations that support real intermediate brightness levels.
+- Define how multiple command sources should be prioritized when they request actions in the same scan.
+
+### 10.2 Additional devices
+
+- Implement blind control, including position estimation based on movement time where position feedback is unavailable.
+- Implement gate control with sensor-based confirmation of open and closed states.
+- Add further input devices, such as motion sensors and a weather station, using the existing device/interface separation.
+- Add hardware-specific implementations while keeping room logic independent of the underlying I/O details.
+
+### 10.3 Home Assistant integration
+
+- Implement MQTT communication in the Home Assistant integration layer.
+- Map application devices to Home Assistant entities.
+- Translate incoming Home Assistant commands into the same application-level command path used by local room logic.
+- Publish device state to Home Assistant, while distinguishing logical state from physically confirmed state.
+
+### 10.4 Device metadata and configuration
+
+- Consider a centralized device registry if external integrations need to enumerate metadata for all devices.
+- Define a consistent configuration strategy for device identifiers, names, rooms and enable/disable behavior.
+- Keep device metadata near its owning instance unless a real cross-application discovery requirement justifies centralization.
+
+### 10.5 Reliability and diagnostics
+
+- Add physical feedback where the hardware supports it.
+- Define fault and communication-loss behavior for devices and integrations.
+- Add diagnostics and logging for command execution and device faults.
+- Review startup behavior, including the treatment of inputs that are already active when the PLC application starts.
+
+## 11. Keeping this document current
+
+When the implementation changes, update the relevant sections in the same change whenever practical.
+
+Keep the distinction between:
+- **Implemented** – behavior present in the PLC source.
+- **Planned** – intended or considered future work.
+- **Hardware-dependent** – behavior that requires a particular I/O module, sensor or actuator.
+
+Do not document planned behavior as if it were already available in the running PLC application.
