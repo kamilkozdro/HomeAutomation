@@ -31,8 +31,8 @@ VAR
     bR3PositionInitializationSucceeded : BOOL;
 END_VAR
 VAR RETAIN
-    nR3OpenPresetPosition  : USINT;
-    nR3ClosePresetPosition : USINT;
+    nR3OpenPresetPosition  : USINT := 100;
+    nR3ClosePresetPosition : USINT := 0;
 END_VAR
 ]]></Declaration>
     <Implementation>
