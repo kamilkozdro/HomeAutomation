@@ -31,8 +31,8 @@ VAR
     bR3PositionInitializationSucceeded : BOOL;
 END_VAR
 VAR RETAIN
-    nR3OpenPresetPosition  : USINT := 100;
-    nR3ClosePresetPosition : USINT := 0;
+    nR3PresetPosOpen  : USINT := 75;
+    nR3PresetPosClose : USINT := 25;
 END_VAR
 ]]></Declaration>
     <Implementation>
@@ -87,8 +87,8 @@ IF GVL_Blinds.bLivingRoomR3InitializePosition
     END_IF
 END_IF
 
-// R3 Open switch: single click toggles between moving-to-open and stopped;
-// long click recalls this switch's stored preset; triple click stores current position.
+// R3 Open switch: single click requests the fixed 100% end position or stops an active movement;
+// long click recalls this switch's independent preset; triple click stores the current position.
 IF fbR3OpenSwitchCtrl.stControlData.bShortClick THEN
     CASE fbR3OpenSwitchCtrl.stControlData.nShortClickCount OF
         1:
@@ -98,17 +98,17 @@ IF fbR3OpenSwitchCtrl.stControlData.bShortClick THEN
                 GVL_BlindCmds.stLivingRoomR3Cmd.eAction := E_BlindAction.Open;
             END_IF
         3:
-            nR3OpenPresetPosition := GVL_Blinds.fbLivingRoomR3.Position;
+            nR3PresetPosOpen := GVL_Blinds.fbLivingRoomR3.Position;
     END_CASE
 END_IF
 
 IF fbR3OpenSwitchCtrl.stControlData.bLongClick THEN
     GVL_BlindCmds.stLivingRoomR3Cmd.eAction := E_BlindAction.SetPosition;
-    GVL_BlindCmds.stLivingRoomR3Cmd.nPosition := nR3OpenPresetPosition;
+    GVL_BlindCmds.stLivingRoomR3Cmd.nPosition := nR3PresetPosOpen;
 END_IF
 
-// R3 Close switch: single click toggles between moving-to-close and stopped;
-// long click recalls this switch's stored preset; triple click stores current position.
+// R3 Close switch: single click requests the fixed 0% end position or stops an active movement;
+// long click recalls this switch's independent preset; triple click stores the current position.
 IF fbR3CloseSwitchCtrl.stControlData.bShortClick THEN
     CASE fbR3CloseSwitchCtrl.stControlData.nShortClickCount OF
         1:
@@ -118,13 +118,13 @@ IF fbR3CloseSwitchCtrl.stControlData.bShortClick THEN
                 GVL_BlindCmds.stLivingRoomR3Cmd.eAction := E_BlindAction.Close;
             END_IF
         3:
-            nR3ClosePresetPosition := GVL_Blinds.fbLivingRoomR3.Position;
+            nR3PresetPosClose := GVL_Blinds.fbLivingRoomR3.Position;
     END_CASE
 END_IF
 
 IF fbR3CloseSwitchCtrl.stControlData.bLongClick THEN
     GVL_BlindCmds.stLivingRoomR3Cmd.eAction := E_BlindAction.SetPosition;
-    GVL_BlindCmds.stLivingRoomR3Cmd.nPosition := nR3ClosePresetPosition;
+    GVL_BlindCmds.stLivingRoomR3Cmd.nPosition := nR3PresetPosClose;
 END_IF
 ]]></ST>
     </Implementation>
