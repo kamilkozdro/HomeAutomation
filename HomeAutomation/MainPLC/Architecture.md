@@ -234,7 +234,7 @@ These are actuator-side objects. Input devices such as room switches remain loca
 
 The GVL is the communication point between room decision logic and house-level actuator execution. It stores command data, not device instances.
 
-All three GVLs use the `qualified_only` attribute, so their variables are accessed with the GVL name as a qualifier.
+These GVLs use the `qualified_only` attribute, so their variables are accessed with the GVL name as a qualifier.
 
 ## 7. PLC scan and call order
 
