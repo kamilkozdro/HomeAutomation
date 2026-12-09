@@ -20,6 +20,8 @@ VAR
     nRequestedPosition     : USINT;
     bCommandPending        : BOOL;
     bRelaysValid           : BOOL;
+    stOpenRelayDeviceId    : ST_DeviceId;
+    stCloseRelayDeviceId   : ST_DeviceId;
     tLastMovementElapsed   : TIME;
     tMovementDelta         : TIME;
     lrPositionDelta        : LREAL;
@@ -46,7 +48,9 @@ fbDirectionDelayTimer(
 
 bRelaysValid := (iOpenRelay <> 0) AND (iCloseRelay <> 0);
 IF bRelaysValid THEN
-    bRelaysValid := iOpenRelay.DeviceId.bEnabled AND iCloseRelay.DeviceId.bEnabled;
+    stOpenRelayDeviceId := iOpenRelay.DeviceId;
+    stCloseRelayDeviceId := iCloseRelay.DeviceId;
+    bRelaysValid := stOpenRelayDeviceId.bEnabled AND stCloseRelayDeviceId.bEnabled;
 END_IF
 
 // Integrate the elapsed movement time before handling a new command.
