@@ -29,7 +29,7 @@ The main application folders are:
 | `Application/House` | House-level orchestration (`FB_House`). |
 | `Application/Rooms` | Room logic, currently including `FB_LivingRoom`. |
 | `Application/Devices` | Device interfaces, data types and function blocks, grouped by device category. |
-| `Application/GVLs` | Global actuator instances and command data. |
+| `Application/GVLs` | Global actuator instances, command data and physical I/O mapping (`GVL_Hardware`). |
 | `Application/Home` and `Application/Home/Rooms` | Placeholder structure for future home- and room-level organization; currently contains no implemented room logic. |
 | `Application/Hardware` | Placeholder structure; no hardware abstraction implementation is currently present there. |
 | `Application/Integrations` and `Application/Integrations/HomeAssistant` | Placeholder structure; no integration implementation is currently present there. |
@@ -72,9 +72,9 @@ The order is intentional: room logic writes fresh commands after the previous sc
 
 Room function blocks are self-contained and are called by `FB_House`. They do not receive actuator references through `VAR_INPUT`.
 
-The room owns its local input-device instances and input placeholders. It decides which commands should be written to the global command GVL. For example, `FB_LivingRoom` reads its local switches and writes commands for the living-room ceiling, wall and ambient lights, as well as the R3 blind.
+The room owns its local input-device instances. Physical input signals are read from `GVL_Hardware`; the room decides which commands should be written to the global command GVL. For example, `FB_LivingRoom` reads its local switches and writes commands for the living-room ceiling, wall and ambient lights, as well as the R3 blind.
 
-Room logic does not directly execute relay outputs. Blind commissioning is the exception to the command path: the room may call `InitializePosition` when an explicit commissioning request is set, but normal movement is routed through `GVL_BlindCmds` and `FB_BlindCtrl`.
+Room logic does not directly execute relay outputs. Physical input/output addresses are isolated in `GVL_Hardware`; the room reads mapped inputs, while `FB_House` copies relay output states to mapped physical outputs. Blind commissioning is the exception to the command path: the room may call `InitializePosition` when an explicit commissioning request is set, but normal movement is routed through `GVL_BlindCmds` and `FB_BlindCtrl`.
 
 ## 4. Device architecture
 
@@ -224,7 +224,15 @@ These are actuator-side objects. Input devices such as room switches remain loca
 
 `GVL_BlindCmds` contains the scan-pulse command structure for R3. `FB_House` clears the action at the beginning of each scan, room logic writes a command, and `FB_BlindCtrl` translates it into a call on `I_Blind`.
 
-### 6.4 GVL_LightCmds
+### 6.4 GVL_Hardware
+
+`GVL_Hardware` is the single PLC-side mapping point for physical digital I/O. It declares the physical switch inputs using `AT %I*` and relay outputs using `AT %Q*`. The `*` address placeholders must be assigned to actual terminal addresses in the TwinCAT I/O configuration (or replaced with explicit addresses where appropriate).
+
+Room logic reads the mapped input variables when calling its local `FB_SwitchMonostable` instances. `FB_House` calls each relay instance once per scan and then copies its `bOutput` state to the corresponding `GVL_Hardware` output variable. Relay function blocks therefore remain independent of physical addresses, and no room or device function block contains an `AT` declaration.
+
+The current mapping covers the five Living Room switch inputs and five relay outputs (three lights and the two R3 blind directions). The actual terminal/channel assignment is hardware-specific and must be completed in TwinCAT before commissioning.
+
+### 6.5 GVL_LightCmds
 
 `GVL_LightCmds` contains one `ST_LightCmd` structure for each currently configured living-room light:
 
@@ -252,11 +260,11 @@ MAIN
      ├─ ExecuteBlinds
      │   ├─ FB_BlindCtrl
      │   ├─ FB_Blind
-     │   └─ R3 open/close relay instances
+     │   ├─ R3 open/close relay instances\n     │   └─ Copy relay states to GVL_Hardware outputs
      └─ ExecuteLights
          ├─ Initialize/call FB_Light instances with `GVL_Relays` relay references
          ├─ Call FB_LightCtrl instances
-         └─ Call relay instances from `GVL_Relays`
+         ├─ Call relay instances from `GVL_Relays`\n         └─ Copy relay states to `GVL_Hardware` outputs
 ```
 
 The house-level function block is the single orchestration point for these calls. Device and controller instances that depend on scan-to-scan state should be called once per PLC scan, in a consistent order.
@@ -272,7 +280,7 @@ MQTT communication, entity discovery, topic mapping and a command bridge are not
 The current architecture follows these principles:
 
 - Room logic decides **what** should happen; device function blocks implement **how** it happens.
-- Actuator instances are globally accessible through category-specific GVLs.
+- Actuator instances are globally accessible through category-specific GVLs.\n- Physical I/O addresses are centralized in `GVL_Hardware`, separate from room and device logic.
 - Input/event devices are owned locally by the room that uses them.
 - Commands are device-category-specific structures rather than a universal command model.
 - Interfaces expose device capabilities and allow implementations to be substituted.
