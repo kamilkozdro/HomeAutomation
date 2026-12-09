@@ -45,6 +45,9 @@
     <Compile Include="Application\GVLs\GVL_Lights.TcGVL">
       <SubType>Code</SubType>
     </Compile>
+    <Compile Include="Application\GVLs\GVL_Relays.TcGVL">
+      <SubType>Code</SubType>
+    </Compile>
     <Compile Include="Application\GVLs\GVL_LightCmds.TcGVL">
       <SubType>Code</SubType>
     </Compile>
