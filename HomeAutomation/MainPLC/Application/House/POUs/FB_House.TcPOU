@@ -16,10 +16,32 @@ ClearLightCommands();
 // Rooms generate commands for shared devices.
 fbLivingRoom();
 
+// Execute the blind and its relays once per PLC scan.
+ExecuteBlinds();
+
 // Execute all light controllers and light devices once per PLC scan.
 ExecuteLights();
 ]]></ST>
     </Implementation>
+    <Method Name="ExecuteBlinds" Id="{A8100001-3B71-4C96-8F25-7A1B2C3D4010}">
+      <Declaration><![CDATA[METHOD PRIVATE ExecuteBlinds
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[// Connect and execute the global blind once per PLC scan.
+GVL_Blinds.fbLivingRoomR3(
+    stDeviceId := GVL_Blinds.stLivingRoomR3Id,
+    iOpenRelay := GVL_Relays.fbLivingRoomR3OpenRelay,
+    iCloseRelay := GVL_Relays.fbLivingRoomR3CloseRelay,
+    tOpenTime := GVL_Blinds.tLivingRoomR3OpenTime,
+    tCloseTime := GVL_Blinds.tLivingRoomR3CloseTime
+);
+
+// Apply relay requests after the blind has updated them.
+GVL_Relays.fbLivingRoomR3OpenRelay(stDeviceId := GVL_Relays.stLivingRoomR3OpenRelayId);
+GVL_Relays.fbLivingRoomR3CloseRelay(stDeviceId := GVL_Relays.stLivingRoomR3CloseRelayId);
+]]></ST>
+      </Implementation>
+    </Method>
     <Method Name="ExecuteLights" Id="{A8100001-3B71-4C96-8F25-7A1B2C3D4002}">
       <Declaration><![CDATA[METHOD PRIVATE ExecuteLights
 ]]></Declaration>
