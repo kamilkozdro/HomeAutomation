@@ -113,7 +113,7 @@ IF fbR3CloseSwitchCtrl.stControlData.bShortClick THEN
     CASE fbR3CloseSwitchCtrl.stControlData.nShortClickCount OF
         1:
             IF GVL_Blinds.fbLivingRoomR3.IsMoving THEN
-                GVL_Blinds.fbLivingRoomR3.Stop();
+                GVL_BlindCmds.stLivingRoomR3Cmd.eAction := E_BlindAction.Stop;
             ELSE
                 GVL_BlindCmds.stLivingRoomR3Cmd.eAction := E_BlindAction.Close;
             END_IF
