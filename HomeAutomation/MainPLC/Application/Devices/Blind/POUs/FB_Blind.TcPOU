@@ -139,18 +139,32 @@ IF bCommandPending THEN
                     END_IF
                     eLastDirection := ePendingDirection;
                     ePendingDirection := E_BlindDirection.None;
-                    tLastMovementElapsed := T#0MS;
+                    // Preserve the TON baseline when changing only the target in the same direction.
+                    IF NOT (((eState = E_BlindState.Opening) AND (eLastDirection = E_BlindDirection.Open))
+                        OR ((eState = E_BlindState.Closing) AND (eLastDirection = E_BlindDirection.Close))) THEN
+                        tLastMovementElapsed := T#0MS;
+                    END_IF
                 END_IF
             END_IF
         END_IF
     END_IF
 END_IF
 
-// A missing relay reference is treated as a configuration fault: never attempt motion.
+// Invalid travel-time configuration or a disabled device must never energize the motor.
+IF ((eState = E_BlindState.Opening) AND (tOpenTime <= T#0MS))
+    OR ((eState = E_BlindState.Closing) AND (tCloseTime <= T#0MS))
+    OR NOT stDeviceId.bEnabled THEN
+    eState := E_BlindState.Idle;
+    ePendingDirection := E_BlindDirection.None;
+END_IF
+
+// Missing references are a configuration fault. Turn off whichever relay is available.
 IF NOT bRelaysValid THEN
     eState := E_BlindState.Idle;
     ePendingDirection := E_BlindDirection.None;
-ELSE
+END_IF
+
+IF __ISVALIDREF(iOpenRelay) AND __ISVALIDREF(iCloseRelay) THEN
     CASE eState OF
         E_BlindState.Opening:
             iCloseRelay.TurnOff();
@@ -164,6 +178,13 @@ ELSE
             iOpenRelay.TurnOff();
             iCloseRelay.TurnOff();
     END_CASE
+ELSE
+    IF __ISVALIDREF(iOpenRelay) THEN
+        iOpenRelay.TurnOff();
+    END_IF
+    IF __ISVALIDREF(iCloseRelay) THEN
+        iCloseRelay.TurnOff();
+    END_IF
 END_IF
 
 // Clamp retained estimate defensively.
